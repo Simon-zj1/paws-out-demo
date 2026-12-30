@@ -33,8 +33,12 @@ const places = [
     tags: ["大型犬可进", "围栏活动区", "有饮水点"],
     cost: "免费开放",
     hours: "07:00–20:00",
-    description: "沿着滨水步道散步，再去围栏活动区玩一会儿。草地附近有饮水点和休息长椅。",
-    rules: ["园区步道须全程牵引。", "在围栏活动区内，按现场大小犬分区活动。"],
+    facts: [
+      ["犬只体型", "大型犬可进，围栏活动区按体型分区。"],
+      ["牵引要求", "园区步道须牵引，进入围栏后按现场指引活动。"],
+      ["场地设施", "滨水步道、围栏草地、饮水点和休息长椅。"],
+      ["费用", "免费开放。"]
+    ],
     point: [26, 65]
   },
   {
@@ -44,11 +48,15 @@ const places = [
     name: "小角落咖啡",
     district: "静安区",
     imageAlt: "柯基在绿植环绕的咖啡店露台休息",
-    tags: ["宠物可进露台", "提供水碗", "室内限包笼"],
+    tags: ["露台可携宠", "室内须包笼", "提供水碗"],
     cost: "无需预约",
     hours: "10:00–19:00",
-    description: "有绿植遮阴的临街露台，散步累了可以停下来喝杯咖啡。店员可以提供宠物水碗。",
-    rules: ["露台可携宠，需牵引。", "入室须使用封闭宠物包或宠物笼。"],
+    facts: [
+      ["露台", "可携宠。狗狗须牵引。"],
+      ["室内", "须使用封闭宠物包或宠物笼。"],
+      ["场地设施", "露台有遮阴，可向店员借用宠物水碗。"],
+      ["预约", "直接到店。"]
+    ],
     point: [43, 29]
   },
   {
@@ -58,11 +66,15 @@ const places = [
     name: "蓝汪宠物泳池",
     district: "浦东新区",
     imageAlt: "金毛在露天泳池中游泳",
-    tags: ["独享时段", "有冲洗区", "中大型犬可进"],
-    cost: "¥89 / 只",
+    tags: ["中大型犬可进", "泳池独享", "有冲洗区"],
+    cost: "¥89 / 只 · 60 分钟",
     hours: "10:00–18:00",
-    description: "预约一段属于自家毛孩子的游泳时间。场地提供救生衣和自助冲洗区，主人可在池边陪同。",
-    rules: ["每个时段为 60 分钟。", "首次到场请预留 10 分钟，登记并领取救生衣。"],
+    facts: [
+      ["犬只体型", "中大型犬可进，主人在池边陪同。"],
+      ["场地设施", "提供宠物救生衣和自助冲洗区。"],
+      ["到场准备", "首次到场请提前 10 分钟登记并领取救生衣。"],
+      ["示例价格", "每只 ¥89，独享泳池 60 分钟。"]
+    ],
     point: [73, 52]
   }
 ];
@@ -211,7 +223,7 @@ let mapObserver;
 function renderPlaces() {
   mapObserver?.disconnect();
   const visible = places.filter(place => {
-    const searchable = [place.name, place.district, place.type, ...place.tags].join(" ");
+    const searchable = [place.name, place.district, place.type, ...place.tags, ...place.facts.flat()].join(" ");
     return (state.filter === "all" || place.id === state.filter) && state.query.split(/\s+/).every(word => searchable.includes(word));
   });
   document.querySelectorAll("button[data-filter]").forEach(button => {
@@ -221,7 +233,7 @@ function renderPlaces() {
     button.setAttribute("aria-pressed", String(button.dataset.view === state.view));
   });
   if (!visible.length) {
-    results.innerHTML = '<p class="empty">没有匹配的地点，试试「草地」「静安」或切换分类。</p>';
+    results.innerHTML = '<p class="empty">没有匹配的地点。可以切换到「全部」，或试试「围栏」「露台」「泳池」。</p>';
     return;
   }
   if (state.view === "list") {
@@ -252,6 +264,12 @@ function showPanel(html) {
   closeButton.focus();
 }
 
+function factList(facts) {
+  return `<dl class="detail-facts">${facts.map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${value}</dd></div>`
+  ).join("")}</dl>`;
+}
+
 function showPlace(place) {
   if (!place) return;
   showPanel(`
@@ -259,9 +277,8 @@ function showPlace(place) {
     <div class="panel-body">
       <h2 id="panel-title">${place.name}</h2>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
-      <p>${place.description}</p>
-      <ul>${place.rules.map(rule => `<li>${rule}</li>`).join("")}</ul>
-      <p class="demo-note">演示地点 · 信息与价格为示例</p>
+      ${factList(place.facts)}
+      <p class="demo-note">演示地点，营业时间、规则和费用均为示例。</p>
       ${place.id === "pool" ? '<button type="button" class="button button-primary" data-book>选择日期与时段</button>' : ""}
     </div>`);
 }
@@ -269,13 +286,13 @@ function showPlace(place) {
 function showBooking() {
   showPanel(`<div class="panel-body">
     <h2 id="panel-title">预约蓝汪宠物泳池</h2>
-    <p>独享泳池 60 分钟 · 示例价 ¥89 / 只</p>
+    <p>每个时段 60 分钟，独享泳池。示例价 ¥89 / 只。</p>
     <form data-reservation>
       <div class="form-row">
         <label>日期<select name="date">${dates.map(date => `<option value="${date.id}">${date.label}</option>`).join("")}</select></label>
         <label>时段<select name="time"></select></label>
       </div>
-      <p class="demo-note" data-slot-status>演示预约，仅记录在此浏览器。</p>
+      <p class="demo-note">演示预约零费用，提交后可在「我的安排」查看或取消。</p>
       <button type="submit" class="button button-primary">确认演示预约</button>
     </form>
     </div>`);
@@ -286,7 +303,7 @@ function showBooking() {
     const openTimes = times.filter(slot => !hasPlan("booking", date.value, slot));
     time.innerHTML = openTimes.length
       ? openTimes.map(slot => `<option value="${slot}">${slot}–${Number(slot.slice(0, 2)) + 1}:00</option>`).join("")
-      : '<option value="">当日已选满</option>';
+      : '<option value="">当天的演示时段均已选过</option>';
     time.disabled = !openTimes.length;
     form.querySelector("button[type=submit]").disabled = !openTimes.length;
   }
@@ -300,9 +317,14 @@ function showEvent() {
     <img class="panel-cover" src="assets/event.jpg" alt="宠友和狗狗在草坪聚会">
     <div class="panel-body">
       <h2 id="panel-title">${eventTitle}</h2>
-      <p>${eventLabel} · 徐汇区</p>
-      <p>在风铃草地公园集合。请主人陪同并携带牵引绳，入场后按组织者指引分组。</p>
-      <p class="demo-note">示例价 ¥39 / 只 · 演示报名，仅记录在此浏览器。</p>
+      <p>${eventLabel}</p>
+      ${factList([
+        ["集合地点", "徐汇区 · 风铃草地公园围栏活动区入口"],
+        ["活动流程", "15:00 集合并按体型分组，随后散步、玩嗅闻游戏，16:30 结束。"],
+        ["参加要求", "主人全程陪同，请自带牵引绳、饮水和拾便袋。"],
+        ["示例价格", "¥39 / 只"]
+      ])}
+      <p class="demo-note">演示报名零费用，提交后可在「我的安排」查看或取消。</p>
       ${registered
         ? '<button type="button" class="button button-outline" data-open-plans>查看我的报名</button>'
         : '<button type="button" class="button button-primary" data-register>确认演示报名</button>'}
@@ -324,7 +346,7 @@ function showPlans(message = "") {
     <h2 id="panel-title">我的安排</h2>
     ${message ? `<p role="status">${message}</p>` : ""}
     ${plans.length
-      ? `<div class="panel-list">${plans.map((plan, index) => `<div class="panel-item"><span><strong>${plan.kind === "booking" ? "蓝汪宠物泳池" : eventTitle}</strong><br><small>${plan.date} · ${plan.time}</small></span><button type="button" class="text-button" data-cancel="${index}">取消</button></div>`).join("")}</div>`
+      ? `<div class="panel-list">${plans.map((plan, index) => `<div class="panel-item"><span><strong>${plan.kind === "booking" ? "蓝汪宠物泳池" : eventTitle}</strong><br><small>${plan.kind === "booking" ? "演示预约" : "演示报名"} · ${plan.date} · ${plan.time}</small></span><button type="button" class="text-button" data-cancel="${index}">取消</button></div>`).join("")}</div>`
       : '<p>这里会显示在此浏览器中提交的演示预约与报名。</p>'}
     </div>`);
 }
