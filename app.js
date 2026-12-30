@@ -126,23 +126,75 @@ function photoCredit(photo) {
   return `<p class="photo-credit">实拍 ${photo.year} · <a href="${photo.url}" title="${photo.title}" target="_blank" rel="noopener">${photo.author} / Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/${photo.license}/" target="_blank" rel="noopener">CC BY-SA ${photo.license}</a> · 缩放，封面裁切</p>`;
 }
 
+const mapThumbnails = new Map();
+
+function mapThumbnail(place) {
+  if (mapThumbnails.has(place.id)) return mapThumbnails.get(place.id);
+  const canvas = document.createElement("canvas");
+  canvas.width = 680;
+  canvas.height = 314;
+  const context = canvas.getContext("2d");
+  const [mapX, mapY] = place.point;
+  const x = 408;
+  const y = 142;
+  context.fillStyle = "#e6eae3";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.save();
+  context.translate(x, y);
+  context.scale(1.45, 1.45);
+  context.translate(-mapX * 6.4, -mapY * 3.6);
+  paintMap(context, false);
+  context.restore();
+  context.beginPath();
+  context.arc(x, y + 26, 42, 0, Math.PI * 2);
+  context.fillStyle = "#53655a20";
+  context.fill();
+  context.beginPath();
+  context.moveTo(x, y + 30);
+  context.bezierCurveTo(x - 48, y - 8, x - 26, y - 35, x, y - 35);
+  context.bezierCurveTo(x + 26, y - 35, x + 48, y - 8, x, y + 30);
+  context.fillStyle = "#405248";
+  context.fill();
+  context.lineWidth = 3;
+  context.strokeStyle = "#fffdf8";
+  context.stroke();
+  context.beginPath();
+  context.arc(x, y - 11, 8, 0, Math.PI * 2);
+  context.fillStyle = "#fffdf8";
+  context.fill();
+  const image = canvas.toDataURL("image/png");
+  mapThumbnails.set(place.id, image);
+  return image;
+}
+
+function placeImage(place) {
+  if (place.photo) {
+    const crop = place.photo.crop ? ` style="object-position:${place.photo.crop}"` : "";
+    return `<img src="assets/${place.photo.file}" loading="lazy" alt="${place.photo.alt}"${crop}>`;
+  }
+  if (place.source) return `<img src="${mapThumbnail(place)}" width="680" height="314" alt="${place.name}在${place.district}的区位示意图">`;
+  return `<img src="assets/${place.id}.jpg" width="960" height="640" loading="lazy" alt="${place.imageAlt}">`;
+}
+
+function mapPreviewCaption(place) {
+  if (!place.source || place.photo) return "";
+  return `<p class="map-preview-caption"><span>区位示意</span><small>${place.address}</small></p>`;
+}
+
 function placeCard(place) {
-  const cover = place.photo
-    ? `<div class="place-image"><img src="assets/${place.photo.file}" loading="lazy" alt="${place.photo.alt}">`
-    : place.source ? '<div class="text-card-top">'
-    : `<div class="place-image"><img src="assets/${place.id}.jpg" width="960" height="640" loading="lazy" alt="${place.imageAlt}">`;
   const provenance = place.source
     ? `<p class="source-line">公开资料查阅于 ${sourceChecked}</p>`
     : "";
-  return `<article class="place-card${place.source && !place.photo ? " text-card" : ""}">
-    ${cover}
+  return `<article class="place-card">
+    <div class="place-image">
+      ${placeImage(place)}
+      ${mapPreviewCaption(place)}
       <span class="place-type"><span class="source-chip">${place.type}</span><span class="source-chip ${place.source ? "public" : "demo"}">${place.source ? "公开来源" : "演示地点"}</span></span>
       ${favoriteButton(place)}
     </div>
     <div class="place-card-body">
       <h3>${place.name}</h3>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
-      ${place.source && !place.photo ? `<p class="compact-address">${place.address}</p>` : ""}
       ${accessLine(place)}
       <div class="place-tags">${place.tags.map(tag => `<span>${tag}</span>`).join("")}</div>
       ${provenance}
@@ -163,14 +215,18 @@ function drawMap(canvas) {
   canvas.height = mapHeight * pixelRatio;
   const ctx = canvas.getContext("2d");
   ctx.scale(mapWidth * pixelRatio / 640, mapHeight * pixelRatio / 360);
-  ctx.fillStyle = "#edf0e5";
+  paintMap(ctx, true);
+}
+
+function paintMap(ctx, labelled) {
+  ctx.fillStyle = "#e6eae3";
   ctx.fillRect(0, 0, 640, 360);
 
   const parks = [
     [22, 45, 114, 72], [93, 215, 97, 76], [236, 263, 61, 61],
     [442, 67, 83, 83], [483, 231, 129, 73], [540, 18, 99, 37]
   ];
-  ctx.fillStyle = "#d5e6cc";
+  ctx.fillStyle = "#d6e1d4";
   parks.forEach(([x, y, w, h]) => {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 16);
@@ -188,7 +244,7 @@ function drawMap(canvas) {
     [[476, -10], [505, 119], [459, 219], [481, 370]],
     [[568, -10], [588, 133], [554, 205], [587, 370]]
   ];
-  ctx.strokeStyle = "#fffdf5";
+  ctx.strokeStyle = "#faf9f4";
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   streets.forEach((street, index) => {
@@ -203,15 +259,17 @@ function drawMap(canvas) {
   ctx.bezierCurveTo(335, 89, 454, 87, 419, 171);
   ctx.bezierCurveTo(394, 226, 317, 246, 374, 369);
   ctx.lineWidth = 36;
-  ctx.strokeStyle = "#bddce0";
+  ctx.strokeStyle = "#c5d5d7";
   ctx.stroke();
 
+  if (!labelled) return;
   ctx.font = "13px sans-serif";
   ctx.fillStyle = "#46624d";
   ctx.fillText("花都", 119, 46);
   ctx.fillText("白云", 263, 93);
   ctx.fillText("越秀", 90, 188);
   ctx.fillText("天河", 526, 119);
+  ctx.fillText("黄埔", 552, 51);
   ctx.fillText("海珠", 104, 280);
   ctx.fillText("番禺", 353, 286);
   ctx.fillText("南沙", 535, 330);
@@ -365,10 +423,11 @@ function updateVisitFeedback(place, message) {
 function showPlace(place) {
   if (!place) return;
   const source = place.source;
-  const mapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(place.name)}&city=440100`;
+  const mapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(place.district + " " + place.name)}&city=440100`;
   const cover = place.photo
     ? `<img class="panel-cover verified-photo" src="assets/${place.photo.file}" alt="${place.photo.alt}">`
-    : source ? "" : `<img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">`;
+    : source ? `<div class="panel-map-preview">${placeImage(place)}${mapPreviewCaption(place)}</div>`
+    : `<img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">`;
   showPanel(`
     ${cover}
     <div class="panel-body">

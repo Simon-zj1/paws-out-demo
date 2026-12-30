@@ -15,6 +15,68 @@ const baiyunReport = {
 
 const places = [
   {
+    id: "changling-park", category: "park", type: "户外公园", icon: "trees",
+    name: "长岭现代农业公园", district: "黄埔区", address: "长岭街道 · 长岭现代农业公园",
+    tags: ["曾办携宠活动", "日常准入待确认"], cost: "日常费用看公园公告", hours: "日常开放时段待确认",
+    features: [], sizeRule: { unlisted: true },
+    source: { name: "黄埔区人民政府 · 华南宠物嘉年华报道", url: "https://www.hp.gov.cn/xwzx/zwyw/content/post_11120733.html" },
+    photo: {
+      file: "gz-hp-changling.jpg", alt: "广州黄埔长岭现代农业公园花田实拍", crop: "50% 71%",
+      title: "Guangzhou Municipality Huangpu District Changling Modern Agricultural Park 20220209-15",
+      author: "中少", year: "2022", license: "4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Guangzhou_Municipality_Huangpu_District_Changling_Modern_Agricultural_Park_20220209-15.jpg"
+    },
+    facts: [
+      ["公开记录", "黄埔区政府报道，公园在 2026 年 11 月 21–22 日举办华南宠物嘉年华，活动期间有携宠体验。"],
+      ["日常准入", "这条公开记录针对已结束的活动。日常是否可以带狗、允许进入哪些区域，请查当天公园公告。"]
+    ],
+    point: [87, 23]
+  },
+  {
+    id: "huangpu-joy", category: "mall", type: "商场", icon: "store",
+    name: "广州黄埔大悦汇", district: "黄埔区", address: "科学大道 46 号 · 神舟路地铁站",
+    tags: ["攻略提及携宠电梯", "室内范围待确认"], cost: "门店消费另计", hours: "门店时段各异",
+    features: [], sizeRule: { unlisted: true },
+    source: { name: "公开探店攻略 · 黄埔大悦汇", url: "https://www.sohu.com/a/963587281_121117451" },
+    photo: {
+      file: "gz-hp-joy.jpg", alt: "神舟路站连接的广州黄埔大悦汇四号门实拍",
+      title: "Gate 4 of Guangzhou Huangpu JOY CITY, Shenzhoulu Station, Guangzhou Metro 20260118",
+      author: "Jasonjiang.1998", year: "2026", license: "4.0",
+      url: "https://commons.wikimedia.org/wiki/File:Gate_4_of_Guangzhou_Huangpu_JOY_CITY,_Shenzhoulu_Station,_Guangzhou_Metro_20260118.jpg"
+    },
+    facts: [
+      ["公开记录", "探店攻略提到带宠物乘坐商场电梯，并标注神舟路站为就近交通。"],
+      ["待确认", "攻略没有列出肩高、体重、包笼或可进入的楼层与门店。请出发前向商场确认。"],
+      ["现场照片", "图片为与神舟路站相连的商场四号门，携宠入口以现场标识为准。"]
+    ],
+    point: [73, 37]
+  },
+  {
+    id: "lilico", category: "cafe", type: "宠物友好咖啡店", icon: "coffee",
+    name: "lilico coffee", district: "黄埔区", address: "长岭街道 · 黄麻村口登山步道旁",
+    tags: ["店主介绍携宠服务", "室内规则待确认"], cost: "以门店为准", hours: "出发前查门店营业时间",
+    features: [], sizeRule: { unlisted: true },
+    source: { name: "广州日报 · 黄埔咖啡店走访", url: "https://huacheng.gz-cmc.com/pages/2026/05/14/0e998be287f441389765d14c62cdc2de.html" },
+    facts: [
+      ["公开记录", "广州日报采访店主时提到门店接待带狗顾客，并介绍了为狗狗准备的点心。"],
+      ["待确认", "报道未明确哪些区域可携宠、是否需要包笼或是否有限重。去之前先问店家。"]
+    ],
+    point: [96, 31]
+  },
+  {
+    id: "huangpu-chuangye", category: "park", type: "户外公园", icon: "trees",
+    name: "黄埔创业公园", district: "黄埔区", address: "水西路与香雪三路交叉口",
+    tags: ["环湖步道", "免费开放", "入园规则待核对"], cost: "公开指南列为免费开放", hours: "开放时间看现场",
+    features: ["free"], sizeRule: { unlisted: true },
+    source: { name: "广州本地宝 · 创业公园出游指南", url: "https://gz.bendibao.com/tour/2024318/ly349384.shtml" },
+    supporting: { name: "黄埔区人民政府 · 创业公园介绍", url: "https://www.hp.gov.cn/xwzx/bmdt/content/post_8861764.html" },
+    facts: [
+      ["公开记录", "本地出游指南把创业公园列为可遛狗的户外场地。黄埔区政府另有园内樱花的报道。"],
+      ["待确认", "具体允许携宠的入口、活动范围和犬只体型暂未查到管理方说明，请以入口公告为准。"]
+    ],
+    point: [77, 18]
+  },
+  {
     id: "hongcheng", category: "park", type: "遛狗公园", icon: "trees",
     name: "宏城公园", district: "越秀区", address: "二沙岛 · 宏城公园草坪",
     tags: ["临江草坪", "免费开放", "文明牵引"], cost: "免费开放", hours: "开放时间看现场",
