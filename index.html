@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbfaf4">
+  <meta name="theme-color" content="#f7f6ef">
   <meta name="description" content="按狗狗体型查上海宠物友好地点，查看准入规则、公开来源与同城活动。">
   <title>一起遛 · 上海宠物友好地点与同城活动</title>
   <link rel="preload" href="assets/hero.jpg" as="image">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
   <script src="directory.js?v=3" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -17,106 +17,126 @@
     <div class="shell header-inner">
       <a href="#top" class="brand" aria-label="一起遛，返回首页">
         <span class="brand-mark" data-icon="paw"></span>
-        <span>一起遛</span><small>PAWS OUT</small>
+        <span class="brand-wordmark"><strong>一起遛</strong><small>PAWS OUT</small></span>
       </a>
       <nav class="main-nav" aria-label="主导航">
         <a href="#places" data-filter="all">探索地点</a>
         <a href="#events">同城活动</a>
         <a href="#places" data-filter="pool">场地预约</a>
       </nav>
-      <button type="button" class="button button-outline saved-button" data-open-saved>
-        <span data-icon="heart"></span><span>我的收藏</span>
-      </button>
+      <div class="header-tools">
+        <button type="button" class="header-button" data-open-saved aria-label="我的收藏">
+          <span data-icon="heart"></span><span class="utility-label">收藏</span>
+        </button>
+        <button type="button" class="header-button" data-open-plans aria-label="我的安排">
+          <span data-icon="calendar"></span><span class="utility-label">安排</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main id="main" class="shell">
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <div class="hero-city"><span data-icon="pin"></span> 上海 <i></i> 浦东地点试点</div>
-        <h1 id="hero-title">带狗出门，<br>去哪玩<span>？</span></h1>
-        <p>按你家狗狗的体型查地点，出门前看清能不能进、要带什么、要不要预约。</p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#places" data-filter="all">查找地点 <span data-icon="arrow"></span></a>
-          <button type="button" class="button button-plain" data-open-dog><span data-icon="paw"></span> 我的狗狗</button>
-        </div>
-        <p class="hero-demo">已收录浦东公开地点。带「演示」标记的内容用于体验流程。</p>
-      </div>
-      <div class="hero-image">
+      <div class="hero-media">
         <img src="assets/hero.jpg" width="1500" height="1000" fetchpriority="high" alt="戴绿色领巾的金毛坐在开满小花的草地上">
-        <a href="#places" class="photo-label" data-filter="park">
-          <span class="photo-label-icon" data-icon="trees"></span>
-          <span><strong>查看遛狗公园</strong><small>围栏 · 牵引 · 饮水</small></span>
-          <span class="photo-arrow" data-icon="arrow-up"></span>
-        </a>
       </div>
+      <div class="hero-copy">
+        <p class="hero-city"><span data-icon="pin"></span> 上海 · 浦东试点</p>
+        <h1 id="hero-title">带狗出门，<br><em>去哪玩？</em></h1>
+        <p class="hero-description">按你家狗狗的体型找公园、咖啡店和泳池。出门前，看清准入规则和预约要求。</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#places" data-filter="all"><span data-icon="search"></span> 查找地点</a>
+          <button type="button" class="button hero-secondary" data-open-dog><span data-icon="paw"></span> 我的狗狗</button>
+        </div>
+      </div>
+      <a class="hero-park" href="#places" data-filter="park"><span data-icon="trees"></span> 看遛狗公园</a>
     </section>
 
     <section id="places" class="section places" aria-labelledby="places-title">
       <div class="section-heading">
-        <div>
-          <h2 id="places-title">附近好去处</h2>
-          <p>先选城区或搜索地点，再筛准入条件。</p>
-        </div>
-        <div class="view-switch" role="group" aria-label="地点展示方式">
-          <button type="button" data-view="list" aria-pressed="true"><span data-icon="grid"></span>列表</button>
-          <button type="button" data-view="map" aria-pressed="false"><span data-icon="map"></span>地图</button>
+        <div><h2 id="places-title">附近好去处</h2><p>按城区、犬只体型和设施筛选。</p></div>
+      </div>
+
+      <div class="finder-search">
+        <label class="district-picker">
+          <span data-icon="pin"></span><span class="sr-only">城区</span>
+          <select id="place-district">
+            <option value="">全部城区</option>
+            <option value="浦东新区">浦东新区</option>
+            <option value="静安区">静安区</option>
+            <option value="徐汇区">徐汇区</option>
+          </select>
+        </label>
+        <form role="search" class="location-search">
+          <label for="place-search" class="sr-only">搜索地点、城区或准入规则</label>
+          <span data-icon="search"></span>
+          <input type="search" id="place-search" placeholder="搜索地点、城区或准入规则">
+        </form>
+      </div>
+
+      <div class="explorer-layout">
+        <aside class="finder" aria-label="狗狗档案与准入条件">
+          <div class="pet-strip">
+            <span class="pet-icon" data-icon="paw"></span>
+            <div class="pet-copy">
+              <strong id="pet-summary">按你家狗狗匹配</strong>
+              <p id="pet-hint">保存体型后，地点卡会显示准入条件。</p>
+            </div>
+            <button type="button" class="text-button" id="profile-button" data-open-dog>添加狗狗</button>
+          </div>
+          <div class="rule-panel">
+            <div class="rule-heading">
+              <h3>准入与设施</h3>
+              <button type="button" class="text-button" data-clear-filters>清除筛选</button>
+            </div>
+            <div class="filters rule-filters" role="group" aria-label="按准入条件筛选">
+              <button type="button" data-quick="match" aria-pressed="false" hidden>适合我的狗</button>
+              <button type="button" data-quick="public" aria-pressed="false">公开地点</button>
+              <button type="button" data-quick="indoor" aria-pressed="false">可进室内</button>
+              <button type="button" data-quick="large" aria-pressed="false">大型犬友好</button>
+              <button type="button" data-quick="fence" aria-pressed="false">有围栏</button>
+              <button type="button" data-quick="free" aria-pressed="false">免费开放</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="explorer-results">
+          <div class="place-tools">
+            <div class="filters category-filters" role="group" aria-label="地点分类">
+              <button type="button" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" data-filter="park" aria-pressed="false">遛狗公园</button>
+              <button type="button" data-filter="cafe" aria-pressed="false">宠物友好店</button>
+              <button type="button" data-filter="pool" aria-pressed="false">可预约场地</button>
+            </div>
+            <div class="view-switch" role="group" aria-label="地点展示方式">
+              <button type="button" data-view="list" aria-pressed="true"><span data-icon="grid"></span>列表</button>
+              <button type="button" data-view="map" aria-pressed="false"><span data-icon="map"></span>地图</button>
+            </div>
+          </div>
+          <p id="result-count" class="result-count" aria-live="polite"></p>
+          <div id="place-results"></div>
         </div>
       </div>
-      <div class="finder">
-        <div class="finder-search">
-          <label class="district-picker">
-            <span data-icon="pin"></span><span class="sr-only">城区</span>
-            <select id="place-district">
-              <option value="">全部城区</option>
-              <option value="浦东新区">浦东新区</option>
-              <option value="静安区">静安区</option>
-              <option value="徐汇区">徐汇区</option>
-            </select>
-          </label>
-          <form role="search" class="location-search">
-            <label for="place-search" class="sr-only">搜索地点、城区或准入规则</label>
-            <span data-icon="search"></span>
-            <input type="search" id="place-search" placeholder="搜索公园、咖啡店或携宠规则">
-          </form>
-        </div>
-        <div class="pet-strip">
-          <span class="pet-icon" data-icon="paw"></span>
-          <div><strong id="pet-summary">按你家狗狗匹配</strong><p id="pet-hint">保存体型后，地点卡会显示准入条件。</p></div>
-          <button type="button" class="text-button" id="profile-button" data-open-dog>添加狗狗</button>
-        </div>
-        <div class="filters rule-filters" role="group" aria-label="按准入条件筛选">
-          <button type="button" data-quick="match" aria-pressed="false" hidden>适合我的狗</button>
-          <button type="button" data-quick="public" aria-pressed="false">公开地点</button>
-          <button type="button" data-quick="indoor" aria-pressed="false">可进室内</button>
-          <button type="button" data-quick="large" aria-pressed="false">大型犬友好</button>
-          <button type="button" data-quick="fence" aria-pressed="false">有围栏</button>
-          <button type="button" data-quick="free" aria-pressed="false">免费开放</button>
-        </div>
-      </div>
-      <div class="place-tools">
-        <div class="filters category-filters" role="group" aria-label="地点分类">
-          <button type="button" data-filter="all" aria-pressed="true">全部</button>
-          <button type="button" data-filter="park" aria-pressed="false">遛狗公园</button>
-          <button type="button" data-filter="cafe" aria-pressed="false">宠物友好店</button>
-          <button type="button" data-filter="pool" aria-pressed="false">可预约场地</button>
-        </div>
-        <p id="result-count" class="result-count" aria-live="polite"></p>
-      </div>
-      <div id="place-results"></div>
     </section>
 
     <section id="events" class="section events" aria-labelledby="events-title">
       <div class="section-heading">
-        <div><h2 id="events-title">同城活动</h2><p>查看周末活动的集合地点、安排和参加要求。</p></div>
+        <div><h2 id="events-title">同城活动</h2><p>先看时间、集合点和参加要求。</p></div>
       </div>
       <article class="event-card">
-        <img src="assets/event.jpg" width="960" height="640" alt="宠友带着狗狗在草坪上聚会">
+        <div class="event-image">
+          <img src="assets/event.jpg" width="960" height="640" alt="宠友带着狗狗在草坪上聚会">
+        </div>
         <div class="event-copy">
-          <p class="event-date"><span data-icon="calendar"></span> <time id="event-date-label">周六 15:00–16:30</time><span class="source-chip">演示活动</span></p>
-          <h3>周末草地交友局</h3>
-          <p>在围栏草地按犬只体型分组，散步、玩嗅闻游戏并合影。</p>
-          <p class="event-location"><span data-icon="pin"></span> 徐汇区 · 风铃草地公园</p>
+          <div class="event-intro">
+            <span class="source-chip demo">演示活动</span>
+            <h3>周末草地交友局</h3>
+            <p>在围栏草地按犬只体型分组，散步、玩嗅闻游戏并合影。</p>
+          </div>
+          <div class="event-facts">
+            <p class="event-date"><span data-icon="calendar"></span> <time id="event-date-label">周六 15:00–16:30</time></p>
+            <p class="event-location"><span data-icon="pin"></span> 徐汇区 · 风铃草地公园</p>
+          </div>
           <ul class="event-conditions">
             <li id="event-capacity">演示名额 12 只</li>
             <li>大小犬分组</li>
@@ -124,8 +144,8 @@
             <li>下雨延期</li>
           </ul>
           <div class="event-actions">
-            <button type="button" class="button button-primary" data-event>查看活动 <span data-icon="arrow"></span></button>
-            <span class="event-price"><span>示例价 </span>¥39<span> / 只</span></span>
+            <span class="event-price"><span>示例价</span> ¥39<span> / 只</span></span>
+            <button type="button" class="button button-primary" data-event>查看活动</button>
           </div>
         </div>
       </article>
@@ -134,9 +154,12 @@
 
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <a href="#top" class="brand"><span class="brand-mark" data-icon="paw"></span><span>一起遛</span></a>
-      <p>档案、收藏、反馈和演示安排保存在当前浏览器。</p>
-      <button type="button" class="text-button" data-open-plans><span data-icon="calendar"></span> 我的安排</button>
+      <a href="#top" class="brand"><span class="brand-mark" data-icon="paw"></span><span class="brand-wordmark"><strong>一起遛</strong><small>PAWS OUT</small></span></a>
+      <div class="footer-notes">
+        <p>带「演示」标记的地点、活动和预约供体验。</p>
+        <p>档案、收藏、反馈和演示安排保存在当前浏览器。</p>
+      </div>
+      <a href="#top" class="text-button">回到顶部</a>
     </div>
   </footer>
 

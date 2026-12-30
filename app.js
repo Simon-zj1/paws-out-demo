@@ -1,8 +1,6 @@
 const iconPaths = {
   paw: '<ellipse cx="5.8" cy="8.2" rx="2.1" ry="2.8" transform="rotate(-25 5.8 8.2)"/><ellipse cx="10.2" cy="5.6" rx="2" ry="2.8" transform="rotate(-10 10.2 5.6)"/><ellipse cx="15" cy="5.6" rx="2" ry="2.8" transform="rotate(14 15 5.6)"/><ellipse cx="19.1" cy="8.7" rx="2" ry="2.6" transform="rotate(29 19.1 8.7)"/><path d="M12.2 10.5c2.1 0 3.1 2.4 5.3 4.4 2.1 2 1.1 5.4-1.5 5.3-1.5 0-2.7-1-3.8-1s-2.4 1-3.9 1c-2.5 0-3.5-3.2-1.4-5.3 2.1-2 3.1-4.4 5.3-4.4Z"/>',
   pin: '<path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>',
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  "arrow-up": '<path d="M6 18 18 6M8 6h10v10"/>',
   heart: '<path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5s-8.8-5.2-8.8-9.5a4.4 4.4 0 0 1 8.8-.9 4.4 4.4 0 0 1 8.8.9Z"/>',
   trees: '<path d="M3 17h12l-3-4h2l-5-8-5 8h2zM9 17v4m8-4h4l-2.8-4H20L16 6l-1.5 2.5M17 17v4"/>',
   coffee: '<path d="M4 9h13v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm13 1h2.5a2.5 2.5 0 0 1 0 5H17M3 21h16M8 6V3m5 3V3"/>',
@@ -127,7 +125,7 @@ function placeCard(place) {
     : "";
   return `<article class="place-card">
     ${cover}
-      <span class="place-type"><span class="source-chip">${place.type}</span><span class="source-chip${place.source ? "" : " demo"}">${place.source ? "公开来源" : "演示地点"}</span></span>
+      <span class="place-type"><span class="source-chip">${place.type}</span><span class="source-chip ${place.source ? "public" : "demo"}">${place.source ? "公开来源" : "演示地点"}</span></span>
       ${favoriteButton(place)}
     </div>
     <div class="place-card-body">
@@ -138,7 +136,7 @@ function placeCard(place) {
       ${provenance}
       <div class="place-card-foot">
         <strong>${place.cost}</strong>
-        <button type="button" class="text-button" data-detail="${place.id}">${place.id === "pool" ? "选时段" : "看详情"} ${icon("arrow")}</button>
+        <button type="button" class="text-button" data-detail="${place.id}">${place.id === "pool" ? "选时段" : "看详情"}</button>
       </div>
     </div>
   </article>`;
@@ -250,7 +248,7 @@ function renderPlaces() {
     button.setAttribute("aria-pressed", String(state.quick.has(key)));
   });
   if (!visible.length) {
-    results.innerHTML = '<div class="empty"><p>当前条件下没有地点。可以放宽条件，或查看待确认的地点。</p><button type="button" class="text-button" data-clear-filters>清除筛选</button></div>';
+    results.innerHTML = '<div class="empty"><p>当前条件下没有地点。可以搜索其他关键词，或清除筛选后重试。</p></div>';
     return;
   }
   if (state.view === "list") {
@@ -412,7 +410,7 @@ function showSaved() {
   showPanel(`<div class="panel-body">
     <h2 id="panel-title">我的收藏</h2>
     ${items.length
-      ? `<div class="panel-list">${items.map(place => `<div class="panel-item"><span><strong>${place.name}</strong><br><small>${place.district}</small></span><button type="button" class="text-button" data-detail="${place.id}">看详情 ${icon("arrow")}</button></div>`).join("")}</div>`
+      ? `<div class="panel-list">${items.map(place => `<div class="panel-item"><span><strong>${place.name}</strong><br><small>${place.district}</small></span><button type="button" class="text-button" data-detail="${place.id}">看详情</button></div>`).join("")}</div>`
       : '<p>点击地点卡片右上角的爱心，就能在这里找到它。</p>'}
     </div>`);
 }
