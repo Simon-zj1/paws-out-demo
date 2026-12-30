@@ -22,86 +22,37 @@ document.querySelectorAll("[data-icon]").forEach(element => {
   element.innerHTML = icon(element.dataset.icon);
 });
 
-const places = [
-  {
-    id: "park",
-    type: "遛狗公园",
-    icon: "trees",
-    name: "风铃草地公园",
-    district: "徐汇区",
-    imageAlt: "边境牧羊犬在公园草地上奔跑",
-    tags: ["大型犬可进", "围栏活动区", "有饮水点"],
-    cost: "免费开放",
-    hours: "07:00–20:00",
-    facts: [
-      ["犬只体型", "大型犬可进，围栏活动区按体型分区。"],
-      ["牵引要求", "园区步道须牵引，进入围栏后按现场指引活动。"],
-      ["场地设施", "滨水步道、围栏草地、饮水点和休息长椅。"],
-      ["费用", "免费开放。"]
-    ],
-    point: [26, 65]
-  },
-  {
-    id: "cafe",
-    type: "宠物友好店",
-    icon: "coffee",
-    name: "小角落咖啡",
-    district: "静安区",
-    imageAlt: "柯基在绿植环绕的咖啡店露台休息",
-    tags: ["露台可携宠", "室内须包笼", "提供水碗"],
-    cost: "无需预约",
-    hours: "10:00–19:00",
-    facts: [
-      ["露台", "可携宠。狗狗须牵引。"],
-      ["室内", "须使用封闭宠物包或宠物笼。"],
-      ["场地设施", "露台有遮阴，可向店员借用宠物水碗。"],
-      ["预约", "直接到店。"]
-    ],
-    point: [43, 29]
-  },
-  {
-    id: "pool",
-    type: "可预约场地",
-    icon: "ticket",
-    name: "蓝汪宠物泳池",
-    district: "浦东新区",
-    imageAlt: "金毛在露天泳池中游泳",
-    tags: ["中大型犬可进", "泳池独享", "有冲洗区"],
-    cost: "¥89 / 只 · 60 分钟",
-    hours: "10:00–18:00",
-    facts: [
-      ["犬只体型", "中大型犬可进，主人在池边陪同。"],
-      ["场地设施", "提供宠物救生衣和自助冲洗区。"],
-      ["到场准备", "首次到场请提前 10 分钟登记并领取救生衣。"],
-      ["示例价格", "每只 ¥89，独享泳池 60 分钟。"]
-    ],
-    point: [73, 52]
-  }
-];
-const findPlace = id => places.find(place => place.id === id);
 const times = ["10:00", "12:00", "14:00", "16:00"];
-const dayText = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long" });
+const shanghaiToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" }).format(new Date());
+const shanghaiCalendarDay = new Date(`${shanghaiToday}T00:00:00Z`);
+const dayText = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long", timeZone: "UTC" });
 const dates = Array.from({ length: 7 }, (_, index) => {
-  const date = new Date();
-  date.setDate(date.getDate() + index + 1);
-  return { id: date.toLocaleDateString("sv-SE"), label: dayText.format(date) };
+  const date = new Date(shanghaiCalendarDay);
+  date.setUTCDate(date.getUTCDate() + index + 1);
+  return { id: date.toISOString().slice(0, 10), label: dayText.format(date) };
 });
-const eventDate = new Date();
-eventDate.setDate(eventDate.getDate() + ((6 - eventDate.getDay() + 7) % 7 || 7));
-const eventDay = eventDate.toLocaleDateString("sv-SE");
+const eventDate = new Date(shanghaiCalendarDay);
+eventDate.setUTCDate(eventDate.getUTCDate() + ((6 - eventDate.getUTCDay() + 7) % 7 || 7));
+const eventDay = eventDate.toISOString().slice(0, 10);
 const eventTitle = "周末草地交友局";
 const eventLabel = `${dayText.format(eventDate)} · 15:00–16:30`;
-document.querySelector("#event-date-label").textContent = eventLabel;
+const eventTime = document.querySelector("#event-date-label");
+eventTime.textContent = eventLabel;
+eventTime.dateTime = `${eventDay}T15:00:00+08:00`;
+const eventCapacity = 12;
 
-function readList(key) {
+function readStored(key) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(value) ? value : [];
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    return [];
+    return null;
   }
 }
-function saveList(key, value) {
+function readList(key) {
+  const value = readStored(key);
+  return Array.isArray(value) ? value : [];
+}
+function saveStored(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
@@ -111,6 +62,27 @@ function saveList(key, value) {
 }
 const favoriteKey = "paws-out-favorites-v1";
 const planKey = "paws-out-plans-v1";
+const dogKey = "paws-out-dog-v1";
+const feedbackKey = "paws-out-visit-feedback-v1";
+const feedbackLabels = { allowed: "顺利进入", denied: "被拒绝", changed: "规则有变化" };
+function measurement(value, min, max) {
+  const number = Number(value);
+  return number >= min && number <= max ? number : null;
+}
+function normalizeDog(value) {
+  if (!value || !Object.hasOwn(dogSizes, value.size)) return null;
+  return {
+    name: typeof value.name === "string" ? value.name.trim().slice(0, 20) : "",
+    size: value.size,
+    weight: measurement(value.weight, .5, 130),
+    height: measurement(value.height, 5, 120),
+    carrier: value.carrier === true
+  };
+}
+let dog = normalizeDog(readStored(dogKey));
+const feedback = new Map(readList(feedbackKey).filter(entry =>
+  findPlace(entry?.id) && Object.hasOwn(feedbackLabels, entry.outcome)
+).map(entry => [entry.id, entry.outcome]));
 const saved = new Set(readList(favoriteKey).filter(id => findPlace(id)));
 let plans = readList(planKey).filter(plan =>
   plan && /^\d{4}-\d{2}-\d{2}$/.test(plan.date) && (
@@ -118,9 +90,10 @@ let plans = readList(planKey).filter(plan =>
     (plan.kind === "event" && plan.time === "15:00")
   )
 );
-const state = { filter: "all", query: "", view: "list", marker: null };
+const state = { filter: "all", query: "", district: "", quick: new Set(dog ? ["match"] : []), view: "list", marker: null };
 const results = document.querySelector("#place-results");
 const search = document.querySelector("#place-search");
+const district = document.querySelector("#place-district");
 const panel = document.querySelector("#panel");
 const content = document.querySelector("#panel-content");
 const closeButton = panel.querySelector("[data-close]");
@@ -140,17 +113,29 @@ function favoriteButton(place) {
   return `<button type="button" class="icon-button favorite" data-favorite="${place.id}" aria-pressed="${isSaved}" aria-label="${isSaved ? "取消收藏" : "收藏"}${place.name}">${icon("heart")}</button>`;
 }
 
+function accessLine(place) {
+  const access = evaluateAccess(place, dog, place.features.includes("indoor") && state.quick.has("indoor"));
+  return access ? `<div class="access ${access.status}"><strong>${access.label}</strong><small>${access.reason}</small></div>` : "";
+}
+
 function placeCard(place) {
+  const cover = place.source
+    ? `<div class="place-image source-cover">${icon(place.icon)}<small>${place.address}</small>`
+    : `<div class="place-image"><img src="assets/${place.id}.jpg" width="960" height="640" loading="lazy" alt="${place.imageAlt}">`;
+  const provenance = place.source
+    ? `<p class="source-line">公开资料查阅于 ${sourceChecked}</p>`
+    : "";
   return `<article class="place-card">
-    <div class="place-image">
-      <img src="assets/${place.id}.jpg" width="960" height="640" loading="lazy" alt="${place.imageAlt}">
-      <span class="place-type">${place.type}</span>
+    ${cover}
+      <span class="place-type"><span class="source-chip">${place.type}</span><span class="source-chip${place.source ? "" : " demo"}">${place.source ? "公开来源" : "演示地点"}</span></span>
       ${favoriteButton(place)}
     </div>
     <div class="place-card-body">
       <h3>${place.name}</h3>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
+      ${accessLine(place)}
       <div class="place-tags">${place.tags.map(tag => `<span>${tag}</span>`).join("")}</div>
+      ${provenance}
       <div class="place-card-foot">
         <strong>${place.cost}</strong>
         <button type="button" class="text-button" data-detail="${place.id}">${place.id === "pool" ? "选时段" : "看详情"} ${icon("arrow")}</button>
@@ -220,20 +205,52 @@ function drawMap(canvas) {
 }
 
 let mapObserver;
+function updateProfileSummary() {
+  const summary = document.querySelector("#pet-summary");
+  const hint = document.querySelector("#pet-hint");
+  document.querySelector("#profile-button").textContent = dog ? "编辑档案" : "添加狗狗";
+  summary.textContent = dog
+    ? [dog.name || "我的狗狗", dogSizes[dog.size], dog.weight && `${dog.weight} kg`, dog.height && `肩高 ${dog.height} cm`].filter(Boolean).join(" · ")
+    : "按你家狗狗匹配";
+  hint.textContent = dog ? "地点卡会说明体型匹配和入场条件。" : "保存体型后，地点卡会显示准入条件。";
+}
+
+function matchesQuickFilters(place) {
+  return [...state.quick].every(key => {
+    if (key === "public") return Boolean(place.source);
+    if (key === "match") {
+      const access = evaluateAccess(place, dog, state.quick.has("indoor") && place.features.includes("indoor"));
+      return access?.status === "match" || access?.status === "conditional";
+    }
+    return place.features.includes(key);
+  });
+}
+
 function renderPlaces() {
   mapObserver?.disconnect();
   const visible = places.filter(place => {
     const searchable = [place.name, place.district, place.type, ...place.tags, ...place.facts.flat()].join(" ");
-    return (state.filter === "all" || place.id === state.filter) && state.query.split(/\s+/).every(word => searchable.includes(word));
+    return (state.filter === "all" || place.category === state.filter)
+      && (!state.district || state.district === place.district)
+      && state.query.split(/\s+/).every(word => searchable.includes(word))
+      && matchesQuickFilters(place);
   });
+  updateProfileSummary();
+  const publicCount = visible.filter(place => place.source).length;
+  document.querySelector("#result-count").textContent = `${visible.length} 个地点 · ${publicCount} 个有公开来源`;
   document.querySelectorAll("button[data-filter]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.filter === state.filter));
   });
   document.querySelectorAll("[data-view]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.view === state.view));
   });
+  document.querySelectorAll("[data-quick]").forEach(button => {
+    const key = button.dataset.quick;
+    button.hidden = key === "match" && !dog;
+    button.setAttribute("aria-pressed", String(state.quick.has(key)));
+  });
   if (!visible.length) {
-    results.innerHTML = '<p class="empty">没有匹配的地点。可以切换到「全部」，或试试「围栏」「露台」「泳池」。</p>';
+    results.innerHTML = '<div class="empty"><p>当前条件下没有地点。可以放宽条件，或查看待确认的地点。</p><button type="button" class="text-button" data-clear-filters>清除筛选</button></div>';
     return;
   }
   if (state.view === "list") {
@@ -242,10 +259,10 @@ function renderPlaces() {
   }
   if (!visible.some(place => place.id === state.marker)) state.marker = visible[0].id;
   results.innerHTML = `<div class="map-layout">
-    <div class="map" role="group" aria-label="上海演示地图">
+    <div class="map" role="group" aria-label="上海地点示意图">
       <canvas aria-hidden="true"></canvas>
       ${visible.map(place => `<button type="button" class="map-marker" data-marker="${place.id}" style="left:${place.point[0]}%;top:${place.point[1]}%" aria-label="${place.name}" aria-pressed="${place.id === state.marker}">${icon(place.icon)}</button>`).join("")}
-      <span class="map-note">示意地图 · 点位为示例</span>
+      <span class="map-note">城区示意图 · 实际位置见高德地图</span>
     </div>
     <div id="map-place">${placeCard(findPlace(state.marker))}</div>
   </div>`;
@@ -270,17 +287,74 @@ function factList(facts) {
   ).join("")}</dl>`;
 }
 
+function showProfile() {
+  showPanel(`<div class="panel-body">
+    <h2 id="panel-title">我的狗狗</h2>
+    <p>选择体型即可匹配。部分场地按肩高分区，填写后可以直接看到适用区域。</p>
+    <form data-dog-form>
+      <div class="form-row">
+        <label>名字（选填）<input name="name" maxlength="20" placeholder="例如豆包"></label>
+        <label>体型<select name="size" aria-label="体型" required>
+          <option value="">请选择</option>
+          ${Object.entries(dogSizes).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+        </select></label>
+      </div>
+      <div class="form-row">
+        <label>体重 kg（选填）<input name="weight" type="number" min=".5" max="130" step=".1" inputmode="decimal"></label>
+        <label>肩高 cm（选填）<input name="height" type="number" min="5" max="120" step=".1" inputmode="decimal"></label>
+      </div>
+      <label class="check-control"><input name="carrier" type="checkbox"> 我可以使用能容纳狗狗的封闭包笼</label>
+      <p class="demo-note">档案保存在当前浏览器。</p>
+      <div class="panel-actions">
+        <button type="submit" class="button button-primary">保存并匹配</button>
+        ${dog ? '<button type="button" class="text-button" data-remove-dog>清除档案</button>' : ""}
+      </div>
+    </form>
+  </div>`);
+  const inputs = content.querySelector("form").elements;
+  if (dog) {
+    inputs.namedItem("name").value = dog.name;
+    inputs.namedItem("size").value = dog.size;
+    inputs.namedItem("weight").value = dog.weight ?? "";
+    inputs.namedItem("height").value = dog.height ?? "";
+    inputs.namedItem("carrier").checked = dog.carrier;
+  }
+}
+
+function updateVisitFeedback(place, message) {
+  const outcome = feedback.get(place.id);
+  content.querySelectorAll("[data-feedback]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.feedback === outcome));
+  });
+  content.querySelector("#visit-status").textContent = message || (outcome ? `你上次记录了「${feedbackLabels[outcome]}」。` : "");
+}
+
 function showPlace(place) {
   if (!place) return;
+  const source = place.source;
+  const mapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(place.name.split("·").at(-1))}&city=310000`;
   showPanel(`
-    <img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">
+    ${source ? "" : `<img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">`}
     <div class="panel-body">
       <h2 id="panel-title">${place.name}</h2>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
+      ${accessLine(place)}
       ${factList(place.facts)}
-      <p class="demo-note">演示地点，营业时间、规则和费用均为示例。</p>
+      ${source ? `<p class="demo-note">${sourceChecked} 查阅公开资料。出发前请确认官方小程序的当天规则。</p>
+        <div class="source-actions">
+          <a class="text-button" href="${source.url}" target="_blank" rel="noopener">${source.name}</a>
+          <a class="text-button" href="${mapLink}" target="_blank" rel="noopener">在高德地图中查看</a>
+        </div>
+        <section class="visit-feedback" aria-labelledby="visit-title">
+          <h3 id="visit-title">这次顺利带狗进门了吗？</h3>
+          <div class="filters" role="group" aria-label="记录入场情况">
+            ${Object.entries(feedbackLabels).map(([value, label]) => `<button type="button" aria-pressed="false" data-feedback="${value}" data-place="${place.id}">${label}</button>`).join("")}
+          </div>
+          <p class="demo-note">反馈保存在当前浏览器。</p><p id="visit-status" role="status"></p>
+        </section>` : '<p class="demo-note">演示地点，营业时间、规则和费用均为示例。</p>'}
       ${place.id === "pool" ? '<button type="button" class="button button-primary" data-book>选择日期与时段</button>' : ""}
     </div>`);
+  if (source) updateVisitFeedback(place);
 }
 
 function showBooking() {
@@ -320,9 +394,11 @@ function showEvent() {
       <p>${eventLabel}</p>
       ${factList([
         ["集合地点", "徐汇区 · 风铃草地公园围栏活动区入口"],
-        ["活动流程", "15:00 集合并按体型分组，随后散步、玩嗅闻游戏，16:30 结束。"],
-        ["参加要求", "主人全程陪同，请自带牵引绳、饮水和拾便袋。"],
-        ["示例价格", "¥39 / 只"]
+        ["活动流程", "15:00 集合，按犬只体型分组。散步、嗅闻游戏和合影后于 16:30 结束。"],
+        ["演示名额", `${eventCapacity} 只 · 你已在当前浏览器报名 ${Number(registered)} 只`],
+        ["参加要求", "主人全程陪同，随身带犬证和免疫凭证、牵引绳、饮水及拾便袋。"],
+        ["遇雨安排", "活动延期，可在「我的安排」取消演示报名。"],
+        ["示例费用", "¥39 / 只，含场地和组织服务。"]
       ])}
       <p class="demo-note">演示报名零费用，提交后可在「我的安排」查看或取消。</p>
       ${registered
@@ -355,10 +431,16 @@ function hasPlan(kind, date, time) {
   return plans.some(plan => plan.kind === kind && plan.date === date && plan.time === time);
 }
 
+function renderEventCapacity() {
+  const registered = hasPlan("event", eventDay, "15:00");
+  document.querySelector("#event-capacity").textContent = `演示剩余名额 ${eventCapacity - Number(registered)} / ${eventCapacity}`;
+}
+
 function addPlan(kind, date, time) {
   if (hasPlan(kind, date, time)) return;
   plans = [...plans, { kind, date, time }];
-  const stored = saveList(planKey, plans);
+  const stored = saveStored(planKey, plans);
+  renderEventCapacity();
   showPlans(stored
     ? (kind === "booking" ? "演示预约已保存，没有产生费用。" : "演示报名已保存，没有产生费用。")
     : "演示安排已确认。浏览器当前无法保存，刷新后会清除。");
@@ -369,10 +451,19 @@ function toggleFavorite(button) {
   const active = !saved.has(id);
   if (active) saved.add(id);
   else saved.delete(id);
-  const stored = saveList(favoriteKey, [...saved]);
+  const stored = saveStored(favoriteKey, [...saved]);
   button.setAttribute("aria-pressed", String(active));
   button.setAttribute("aria-label", `${active ? "取消收藏" : "收藏"}${findPlace(id).name}`);
   showToast(stored ? (active ? "已加入收藏" : "已取消收藏") : "收藏已更新，刷新后会清除");
+}
+
+function resetFilters() {
+  state.filter = "all";
+  state.query = "";
+  state.district = "";
+  state.quick.clear();
+  search.value = "";
+  district.value = "";
 }
 
 document.addEventListener("click", event => {
@@ -381,11 +472,20 @@ document.addEventListener("click", event => {
   const data = target.dataset;
   if (data.filter) {
     if (target.matches("a")) {
-      search.value = "";
-      state.query = "";
+      const matched = state.quick.has("match");
+      resetFilters();
+      if (matched) state.quick.add("match");
     }
     state.filter = data.filter;
     renderPlaces();
+  } else if (data.quick) {
+    if (state.quick.has(data.quick)) state.quick.delete(data.quick);
+    else state.quick.add(data.quick);
+    renderPlaces();
+  } else if ("clearFilters" in data) {
+    resetFilters();
+    renderPlaces();
+    search.focus();
   } else if (data.view) {
     state.view = data.view;
     renderPlaces();
@@ -399,6 +499,21 @@ document.addEventListener("click", event => {
     toggleFavorite(target);
   } else if (data.detail) {
     showPlace(findPlace(data.detail));
+  } else if ("openDog" in data) {
+    showProfile();
+  } else if ("removeDog" in data) {
+    dog = null;
+    state.quick.delete("match");
+    const stored = saveStored(dogKey, null);
+    renderPlaces();
+    panel.close();
+    showToast(stored ? "档案已清除" : "档案已在本页清除，浏览器未保存此次更改");
+  } else if (data.feedback && Object.hasOwn(feedbackLabels, data.feedback)) {
+    const place = findPlace(data.place);
+    if (!place?.source) return;
+    feedback.set(place.id, data.feedback);
+    const stored = saveStored(feedbackKey, [...feedback].map(([id, outcome]) => ({ id, outcome })));
+    updateVisitFeedback(place, `${stored ? "已保存在当前浏览器" : "已记录在当前页面"} · ${feedbackLabels[data.feedback]}`);
   } else if ("book" in data) {
     showBooking();
   } else if ("event" in data) {
@@ -411,7 +526,8 @@ document.addEventListener("click", event => {
     showPlans();
   } else if ("cancel" in data) {
     plans = plans.filter((_, index) => index !== Number(data.cancel));
-    const stored = saveList(planKey, plans);
+    const stored = saveStored(planKey, plans);
+    renderEventCapacity();
     showPlans(stored ? "已取消。" : "已在本页取消，浏览器未保存此次更改。");
   } else if ("close" in data) {
     panel.close();
@@ -421,14 +537,34 @@ search.addEventListener("input", () => {
   state.query = search.value.trim();
   renderPlaces();
 });
+district.addEventListener("change", () => {
+  state.district = district.value;
+  renderPlaces();
+});
 search.form.addEventListener("submit", event => event.preventDefault());
 panel.addEventListener("click", event => {
   if (event.target === panel) panel.close();
 });
 panel.addEventListener("close", () => {
-  if (returnFocus?.isConnected) returnFocus.focus();
+  if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
 });
 panel.addEventListener("submit", event => {
+  if (event.target.matches("[data-dog-form]")) {
+    event.preventDefault();
+    const input = new FormData(event.target);
+    const profile = normalizeDog({ ...Object.fromEntries(input), carrier: input.has("carrier") });
+    if (!profile) return;
+    dog = profile;
+    resetFilters();
+    state.quick.add("match");
+    const stored = saveStored(dogKey, dog);
+    renderPlaces();
+    returnFocus = document.querySelector("#profile-button");
+    panel.close();
+    document.querySelector("#places").scrollIntoView();
+    showToast(stored ? "档案已保存，已按体型匹配" : "已应用匹配，档案刷新后会清除");
+    return;
+  }
   if (!event.target.matches("[data-reservation]")) return;
   event.preventDefault();
   const data = new FormData(event.target);
@@ -439,3 +575,4 @@ panel.addEventListener("submit", event => {
 });
 
 renderPlaces();
+renderEventCapacity();
