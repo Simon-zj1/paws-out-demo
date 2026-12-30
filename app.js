@@ -3,6 +3,7 @@ const iconPaths = {
   pin: '<path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>',
   heart: '<path d="M20.8 8.6c0 4.3-8.8 9.5-8.8 9.5s-8.8-5.2-8.8-9.5a4.4 4.4 0 0 1 8.8-.9 4.4 4.4 0 0 1 8.8.9Z"/>',
   trees: '<path d="M3 17h12l-3-4h2l-5-8-5 8h2zM9 17v4m8-4h4l-2.8-4H20L16 6l-1.5 2.5M17 17v4"/>',
+  store: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10c0 3 4 3 4 0 0 3 5 3 5 0 0 3 5 3 5 0 0 3 4 3 4 0M10 20v-5h4v5"/>',
   coffee: '<path d="M4 9h13v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm13 1h2.5a2.5 2.5 0 0 1 0 5H17M3 21h16M8 6V3m5 3V3"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/>',
   ticket: '<path d="M7 5h10a4 4 0 0 1 4 4v1a2 2 0 1 0 0 4v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-1a2 2 0 1 0 0-4V9a4 4 0 0 1 4-4Zm7 0v2m0 4v2m0 4v2"/>',
@@ -21,15 +22,15 @@ document.querySelectorAll("[data-icon]").forEach(element => {
 });
 
 const times = ["10:00", "12:00", "14:00", "16:00"];
-const shanghaiToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" }).format(new Date());
-const shanghaiCalendarDay = new Date(`${shanghaiToday}T00:00:00Z`);
+const localToday = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" }).format(new Date());
+const chinaCalendarDay = new Date(`${localToday}T00:00:00Z`);
 const dayText = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", weekday: "long", timeZone: "UTC" });
 const dates = Array.from({ length: 7 }, (_, index) => {
-  const date = new Date(shanghaiCalendarDay);
+  const date = new Date(chinaCalendarDay);
   date.setUTCDate(date.getUTCDate() + index + 1);
   return { id: date.toISOString().slice(0, 10), label: dayText.format(date) };
 });
-const eventDate = new Date(shanghaiCalendarDay);
+const eventDate = new Date(chinaCalendarDay);
 eventDate.setUTCDate(eventDate.getUTCDate() + ((6 - eventDate.getUTCDay() + 7) % 7 || 7));
 const eventDay = eventDate.toISOString().slice(0, 10);
 const eventTitle = "周末草地交友局";
@@ -73,8 +74,7 @@ function normalizeDog(value) {
     name: typeof value.name === "string" ? value.name.trim().slice(0, 20) : "",
     size: value.size,
     weight: measurement(value.weight, .5, 130),
-    height: measurement(value.height, 5, 120),
-    carrier: value.carrier === true
+    height: measurement(value.height, 5, 120)
   };
 }
 let dog = normalizeDog(readStored(dogKey));
@@ -88,10 +88,11 @@ let plans = readList(planKey).filter(plan =>
     (plan.kind === "event" && plan.time === "15:00")
   )
 );
-const state = { filter: "all", query: "", district: "", quick: new Set(dog ? ["match"] : []), view: "list", marker: null };
+const state = { filter: "all", query: "", district: "", quick: new Set(dog ? ["match"] : []), carrier: false, view: "list", marker: null };
 const results = document.querySelector("#place-results");
 const search = document.querySelector("#place-search");
 const district = document.querySelector("#place-district");
+const outingCarrier = document.querySelector("#outing-carrier");
 const panel = document.querySelector("#panel");
 const content = document.querySelector("#panel-content");
 const closeButton = panel.querySelector("[data-close]");
@@ -111,19 +112,29 @@ function favoriteButton(place) {
   return `<button type="button" class="icon-button favorite" data-favorite="${place.id}" aria-pressed="${isSaved}" aria-label="${isSaved ? "取消收藏" : "收藏"}${place.name}">${icon("heart")}</button>`;
 }
 
+function accessForCurrentOuting(place) {
+  return evaluateAccess(place, dog, { indoors: state.quick.has("indoor"), carrier: state.carrier });
+}
+
 function accessLine(place) {
-  const access = evaluateAccess(place, dog, place.features.includes("indoor") && state.quick.has("indoor"));
+  const access = accessForCurrentOuting(place);
   return access ? `<div class="access ${access.status}"><strong>${access.label}</strong><small>${access.reason}</small></div>` : "";
 }
 
+function photoCredit(photo) {
+  if (!photo) return "";
+  return `<p class="photo-credit">实拍 ${photo.year} · <a href="${photo.url}" title="${photo.title}" target="_blank" rel="noopener">${photo.author} / Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/${photo.license}/" target="_blank" rel="noopener">CC BY-SA ${photo.license}</a> · 缩放，封面裁切</p>`;
+}
+
 function placeCard(place) {
-  const cover = place.source
-    ? `<div class="place-image source-cover">${icon(place.icon)}<small>${place.address}</small>`
+  const cover = place.photo
+    ? `<div class="place-image"><img src="assets/${place.photo.file}" loading="lazy" alt="${place.photo.alt}">`
+    : place.source ? '<div class="text-card-top">'
     : `<div class="place-image"><img src="assets/${place.id}.jpg" width="960" height="640" loading="lazy" alt="${place.imageAlt}">`;
   const provenance = place.source
     ? `<p class="source-line">公开资料查阅于 ${sourceChecked}</p>`
     : "";
-  return `<article class="place-card">
+  return `<article class="place-card${place.source && !place.photo ? " text-card" : ""}">
     ${cover}
       <span class="place-type"><span class="source-chip">${place.type}</span><span class="source-chip ${place.source ? "public" : "demo"}">${place.source ? "公开来源" : "演示地点"}</span></span>
       ${favoriteButton(place)}
@@ -131,9 +142,11 @@ function placeCard(place) {
     <div class="place-card-body">
       <h3>${place.name}</h3>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
+      ${place.source && !place.photo ? `<p class="compact-address">${place.address}</p>` : ""}
       ${accessLine(place)}
       <div class="place-tags">${place.tags.map(tag => `<span>${tag}</span>`).join("")}</div>
       ${provenance}
+      ${photoCredit(place.photo)}
       <div class="place-card-foot">
         <strong>${place.cost}</strong>
         <button type="button" class="text-button" data-detail="${place.id}">${place.id === "pool" ? "选时段" : "看详情"}</button>
@@ -195,11 +208,15 @@ function drawMap(canvas) {
 
   ctx.font = "13px sans-serif";
   ctx.fillStyle = "#46624d";
-  ctx.fillText("静安", 193, 55);
-  ctx.fillText("徐汇", 81, 248);
-  ctx.fillText("浦东", 522, 175);
+  ctx.fillText("花都", 119, 46);
+  ctx.fillText("白云", 263, 93);
+  ctx.fillText("越秀", 90, 188);
+  ctx.fillText("天河", 526, 119);
+  ctx.fillText("海珠", 104, 280);
+  ctx.fillText("番禺", 353, 286);
+  ctx.fillText("南沙", 535, 330);
   ctx.fillStyle = "#466e71";
-  ctx.fillText("黄浦江", 381, 238);
+  ctx.fillText("珠江", 406, 238);
 }
 
 let mapObserver;
@@ -216,26 +233,46 @@ function updateProfileSummary() {
 function matchesQuickFilters(place) {
   return [...state.quick].every(key => {
     if (key === "public") return Boolean(place.source);
-    if (key === "match") {
-      const access = evaluateAccess(place, dog, state.quick.has("indoor") && place.features.includes("indoor"));
-      return access?.status === "match" || access?.status === "conditional";
-    }
+    if (key === "match") return true;
     return place.features.includes(key);
   });
+}
+
+const matchGroups = [
+  ["match", "符合条件"],
+  ["conditional", "满足额外条件后可去"],
+  ["unknown", "规则或资料待确认"],
+  ["mismatch", "当前条件不符"]
+];
+
+function renderResultList(visible, groupResults) {
+  if (!groupResults) return `<div class="place-grid">${visible.map(placeCard).join("")}</div>`;
+  const groups = new Map(matchGroups.map(([key]) => [key, []]));
+  visible.forEach(place => groups.get(accessForCurrentOuting(place).status).push(place));
+  const help = groups.get("match").length ? "" : '<p class="result-advice">目前没有可直接进入的地点。下面列出了需要准备的条件、待确认项及其他可选范围。</p>';
+  return help + matchGroups.map(([key, label]) => {
+    const items = groups.get(key);
+    return items.length
+      ? `<section class="result-group ${key}" aria-label="${label}"><h3 class="result-group-title">${label} <span>${items.length} 个</span></h3><div class="place-grid">${items.map(placeCard).join("")}</div></section>`
+      : "";
+  }).join("");
 }
 
 function renderPlaces() {
   mapObserver?.disconnect();
   const visible = places.filter(place => {
-    const searchable = [place.name, place.district, place.type, ...place.tags, ...place.facts.flat()].join(" ");
     return (state.filter === "all" || place.category === state.filter)
       && (!state.district || state.district === place.district)
-      && state.query.split(/\s+/).every(word => searchable.includes(word))
+      && matchesPlaceSearch(place, state.query)
       && matchesQuickFilters(place);
   });
   updateProfileSummary();
   const publicCount = visible.filter(place => place.source).length;
-  document.querySelector("#result-count").textContent = `${visible.length} 个地点 · ${publicCount} 个有公开来源`;
+  const groupResults = Boolean(dog) && state.quick.has("match");
+  const directCount = groupResults ? visible.filter(place => accessForCurrentOuting(place).status === "match").length : null;
+  document.querySelector("#result-count").textContent = groupResults
+    ? `${visible.length} 个候选地点 · ${directCount} 个符合条件`
+    : `${visible.length} 个地点 · ${publicCount} 个有公开来源`;
   document.querySelectorAll("button[data-filter]").forEach(button => {
     button.setAttribute("aria-pressed", String(button.dataset.filter === state.filter));
   });
@@ -248,19 +285,19 @@ function renderPlaces() {
     button.setAttribute("aria-pressed", String(state.quick.has(key)));
   });
   if (!visible.length) {
-    results.innerHTML = '<div class="empty"><p>当前条件下没有地点。可以搜索其他关键词，或清除筛选后重试。</p></div>';
+    results.innerHTML = '<div class="empty"><p>当前城区、关键词和设施筛选下没有候选地点。可以换个城区，或放宽其中一个条件。</p></div>';
     return;
   }
   if (state.view === "list") {
-    results.innerHTML = `<div class="place-grid">${visible.map(placeCard).join("")}</div>`;
+    results.innerHTML = renderResultList(visible, groupResults);
     return;
   }
   if (!visible.some(place => place.id === state.marker)) state.marker = visible[0].id;
   results.innerHTML = `<div class="map-layout">
-    <div class="map" role="group" aria-label="上海地点示意图">
+    <div class="map" role="group" aria-label="广州地点示意图">
       <canvas aria-hidden="true"></canvas>
       ${visible.map(place => `<button type="button" class="map-marker" data-marker="${place.id}" style="left:${place.point[0]}%;top:${place.point[1]}%" aria-label="${place.name}" aria-pressed="${place.id === state.marker}">${icon(place.icon)}</button>`).join("")}
-      <span class="map-note">城区示意图 · 实际位置见高德地图</span>
+      <span class="map-note">广州城区示意 · 实际位置见高德地图</span>
     </div>
     <div id="map-place">${placeCard(findPlace(state.marker))}</div>
   </div>`;
@@ -288,7 +325,7 @@ function factList(facts) {
 function showProfile() {
   showPanel(`<div class="panel-body">
     <h2 id="panel-title">我的狗狗</h2>
-    <p>选择体型即可匹配。部分场地按肩高分区，填写后可以直接看到适用区域。</p>
+    <p>选择体型即可开始。补填肩高和体重，可核对按厘米或公斤限制入场的地点。</p>
     <form data-dog-form>
       <div class="form-row">
         <label>名字（选填）<input name="name" maxlength="20" placeholder="例如豆包"></label>
@@ -301,7 +338,6 @@ function showProfile() {
         <label>体重 kg（选填）<input name="weight" type="number" min=".5" max="130" step=".1" inputmode="decimal"></label>
         <label>肩高 cm（选填）<input name="height" type="number" min="5" max="120" step=".1" inputmode="decimal"></label>
       </div>
-      <label class="check-control"><input name="carrier" type="checkbox"> 我可以使用能容纳狗狗的封闭包笼</label>
       <p class="demo-note">档案保存在当前浏览器。</p>
       <div class="panel-actions">
         <button type="submit" class="button button-primary">保存并匹配</button>
@@ -315,7 +351,6 @@ function showProfile() {
     inputs.namedItem("size").value = dog.size;
     inputs.namedItem("weight").value = dog.weight ?? "";
     inputs.namedItem("height").value = dog.height ?? "";
-    inputs.namedItem("carrier").checked = dog.carrier;
   }
 }
 
@@ -330,17 +365,22 @@ function updateVisitFeedback(place, message) {
 function showPlace(place) {
   if (!place) return;
   const source = place.source;
-  const mapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(place.name.split("·").at(-1))}&city=310000`;
+  const mapLink = `https://uri.amap.com/search?keyword=${encodeURIComponent(place.name)}&city=440100`;
+  const cover = place.photo
+    ? `<img class="panel-cover verified-photo" src="assets/${place.photo.file}" alt="${place.photo.alt}">`
+    : source ? "" : `<img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">`;
   showPanel(`
-    ${source ? "" : `<img class="panel-cover" src="assets/${place.id}.jpg" alt="${place.imageAlt}">`}
+    ${cover}
     <div class="panel-body">
       <h2 id="panel-title">${place.name}</h2>
       <p class="place-meta">${icon("pin")} ${place.district} · ${place.hours}</p>
+      ${photoCredit(place.photo)}
       ${accessLine(place)}
       ${factList(place.facts)}
-      ${source ? `<p class="demo-note">${sourceChecked} 查阅公开资料。出发前请确认官方小程序的当天规则。</p>
+      ${source ? `<p class="demo-note">${sourceChecked} 查阅公开资料。入场以场地方当天的公告和入口标识为准。</p>
         <div class="source-actions">
           <a class="text-button" href="${source.url}" target="_blank" rel="noopener">${source.name}</a>
+          ${place.supporting ? `<a class="text-button" href="${place.supporting.url}" target="_blank" rel="noopener">${place.supporting.name}</a>` : ""}
           <a class="text-button" href="${mapLink}" target="_blank" rel="noopener">在高德地图中查看</a>
         </div>
         <section class="visit-feedback" aria-labelledby="visit-title">
@@ -391,7 +431,7 @@ function showEvent() {
       <h2 id="panel-title">${eventTitle}</h2>
       <p>${eventLabel}</p>
       ${factList([
-        ["集合地点", "徐汇区 · 风铃草地公园围栏活动区入口"],
+        ["集合地点", "海珠区 · 风铃草地公园围栏活动区入口（演示地点）"],
         ["活动流程", "15:00 集合，按犬只体型分组。散步、嗅闻游戏和合影后于 16:30 结束。"],
         ["演示名额", `${eventCapacity} 只 · 你已在当前浏览器报名 ${Number(registered)} 只`],
         ["参加要求", "主人全程陪同，随身带犬证和免疫凭证、牵引绳、饮水及拾便袋。"],
@@ -539,6 +579,10 @@ district.addEventListener("change", () => {
   state.district = district.value;
   renderPlaces();
 });
+outingCarrier.addEventListener("change", () => {
+  state.carrier = outingCarrier.checked;
+  renderPlaces();
+});
 search.form.addEventListener("submit", event => event.preventDefault());
 panel.addEventListener("click", event => {
   if (event.target === panel) panel.close();
@@ -549,12 +593,11 @@ panel.addEventListener("close", () => {
 panel.addEventListener("submit", event => {
   if (event.target.matches("[data-dog-form]")) {
     event.preventDefault();
-    const input = new FormData(event.target);
-    const profile = normalizeDog({ ...Object.fromEntries(input), carrier: input.has("carrier") });
+    const profile = normalizeDog(Object.fromEntries(new FormData(event.target)));
     if (!profile) return;
+    const firstProfile = !dog;
     dog = profile;
-    resetFilters();
-    state.quick.add("match");
+    if (firstProfile) state.quick.add("match");
     const stored = saveStored(dogKey, dog);
     renderPlaces();
     returnFocus = document.querySelector("#profile-button");
