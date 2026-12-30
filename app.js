@@ -386,7 +386,7 @@ function showBooking() {
 function showEvent() {
   const registered = hasPlan("event", eventDay, "15:00");
   showPanel(`
-    <img class="panel-cover" src="assets/event.jpg" alt="宠友和狗狗在草坪聚会">
+    <img class="panel-cover" src="assets/lawn-gathering.jpg" alt="宠友和两只小狗在草坪野餐">
     <div class="panel-body">
       <h2 id="panel-title">${eventTitle}</h2>
       <p>${eventLabel}</p>
